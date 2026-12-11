@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>cnc_gui</name>
+  <version>0.1.0</version>
+  <description>PySide2 operator GUI for the CNC manager; uses only the /cnc/* interface</description>
+  <maintainer email="timo.schaffner@stud.hslu.ch">timo</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>cnc_interfaces</exec_depend>
+  <!-- core.gcode (program filter) and core.state_machine (command matrix), plain Python -->
+  <exec_depend>cnc_manager</exec_depend>
+  <exec_depend>python3-pyside2.qtcore</exec_depend>
+  <exec_depend>python3-pyside2.qtgui</exec_depend>
+  <exec_depend>python3-pyside2.qtwidgets</exec_depend>
+
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
