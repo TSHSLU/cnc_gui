@@ -23,9 +23,9 @@ from .toolpath_view import ToolpathView
 PROGRAM_DIR = Path.home() / 'cnc_programs'
 FILE_FILTER = 'G-code (*.nc *.ngc *.gcode *.tap *.txt);;All files (*)'
 DIALOG = QFileDialog.DontUseNativeDialog    # Qt's own dialog follows the dark style
-LINK_TIMEOUT_S = 1.5    # no /cnc/status for this long = manager lost
+LINK_TIMEOUT_S = 2    # no /cnc/status for this long = manager lost
 STEPS_MM = ('0.01', '0.1', '1', '10')
-RPM_MAX = 10000         # grblHAL $30 (docs/grbl_settings.txt)
+RPM_MAX = 8000         
 TONES = {'IDLE': 'ok', 'ALARM': 'err', 'HOLD': 'warn', 'DISCONNECTED': 'off'}   # others: busy
 LEGEND = ('<span style="color:#38bdf8">━ CUT</span>&nbsp;&nbsp;'
           '<span style="color:#22c55e">━ DONE</span>&nbsp;&nbsp;'
