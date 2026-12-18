@@ -284,8 +284,7 @@ class MainWindow(QMainWindow):
     def build_jog(self):
         frame, header, body = panel('Jog')
 
-        # Handwheel: display only for now. Switching it off needs cnc_manager (it can still
-        # jog and stop during a program), so the switch shows "on" and cannot be changed.
+        # Handwheel: connection and on/off. The switch shows what handwheel_node reports.
         hand = QFrame(objectName='handwheel')
         row = QHBoxLayout(hand)
         row.setContentsMargins(14, 8, 14, 8)
@@ -295,9 +294,9 @@ class MainWindow(QMainWindow):
         row.addWidget(self.handwheel_state)
         row.addStretch()
         self.handwheel_switch = PillSwitch()
-        self.handwheel_switch.setChecked(True)
-        self.handwheel_switch.setEnabled(False)
-        self.handwheel_switch.setToolTip('Not switchable yet: the handwheel is always active')
+        # clicked, not toggled: toggled would also send when setChecked() shows a new state.
+        self.handwheel_switch.clicked.connect(lambda on: self.send('handwheel', on))
+        self.handwheel_switch.setToolTip('Dial and ring on or off; its stop button always works')
         row.addWidget(self.handwheel_switch)
         body.addWidget(hand)
         body.addStretch()
@@ -653,6 +652,7 @@ class MainWindow(QMainWindow):
 
     def on_handwheel(self, state):
         self.handwheel = state
+        self.handwheel_switch.setChecked(state['enabled'])
         self.handwheel_seen = time.monotonic()
         self.show_handwheel()
 
@@ -761,6 +761,7 @@ class MainWindow(QMainWindow):
             text, tone = '● not connected', 'warn'
         self.handwheel_state.setText(text)
         set_tone(self.handwheel_state, tone)
+        self.handwheel_switch.setEnabled(alive)
 
     # ================================================================ window events
 

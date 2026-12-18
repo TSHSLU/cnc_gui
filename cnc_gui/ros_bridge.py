@@ -21,7 +21,7 @@ from rclpy.node import Node
 from rclpy.parameter import parameter_value_to_python
 from sensor_msgs.msg import JointState
 from std_msgs.msg import String
-from std_srvs.srv import Trigger
+from std_srvs.srv import SetBool, Trigger
 
 from .latency_log import LatencyLog
 
@@ -34,6 +34,7 @@ SERVICES = {
     'stop': (Trigger, '/cnc/stop'),
     'send_gcode': (StringCommand, '/cnc/send_gcode'),
     'start_program': (StringCommand, '/cnc/start_program'),
+    'handwheel': (SetBool, '/cnc/handwheel_toggle'),
 }
 PARAMETERS = ('probe_max_mm', 'probe_plate_mm', 'x_limits_mm', 'y_limits_mm', 'z_limits_mm')
 LOG_SOURCES = {'cnc_manager', 'grbl_device', 'fake_grbl'}       # /rosout shown in the log
