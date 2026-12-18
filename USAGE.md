@@ -118,6 +118,8 @@ the probe fails and the machine goes to `ALARM`.
   `.tap`, `.txt`). Unsaved changes are marked with `●`; you are asked before they are lost.
   **Run needs the file saved**, because the manager reads it from disk. During `RUNNING` and
   `HOLD` the editor is read-only and the running line is marked.
+- **`M0` / `M1` in a program** pause it: the state goes to `HOLD` and **Resume** continues. The
+  spindle may keep running, so put `M5` before and `M3 S…` after it for a tool change.
 - **Job control:** Run, Hold / Resume, Stop, Home, Unlock; below: line i / N, progress bar,
   percent and elapsed time. The file name on the right is the program the manager runs.
 - **Log:** `»` own command (amber), `«` manager answer and log lines (grey), `!` errors and

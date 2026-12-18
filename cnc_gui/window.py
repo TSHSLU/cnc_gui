@@ -320,18 +320,19 @@ class MainWindow(QMainWindow):
         body.addLayout(cross)
         body.addStretch()
 
-        steps = QHBoxLayout()
-        steps.addWidget(label('Step mm', 'rowTitle'))
+        # Steps and spindle share a grid, so that their buttons have the same width.
+        grid = QGridLayout()
+        grid.addWidget(label('Step mm', 'rowTitle'), 0, 0)
         self.step_group = QButtonGroup(self)
-        for text in STEPS_MM:
+        for column, text in enumerate(STEPS_MM, start=1):
             step = button(text, name='segment', checkable=True)
             step.setChecked(text == '1')
             self.step_group.addButton(step)
-            steps.addWidget(step, 1)
-        body.addLayout(steps)
+            grid.addWidget(step, 0, column)
+            grid.setColumnStretch(column, 1)
 
-        spindle = QHBoxLayout()
-        spindle.addWidget(label('Spindle', 'rowTitle'))
+        grid.addWidget(label('Spindle', 'rowTitle'), 1, 0)
+        spindle = QHBoxLayout()     # RPM field, − and + together in column 1
         self.rpm = QSpinBox(objectName='rpm', suffix=' RPM')
         self.rpm.setRange(0, RPM_MAX)
         self.rpm.setSingleStep(100)
@@ -347,10 +348,10 @@ class MainWindow(QMainWindow):
         self.spindle_buttons = [button('Start', lambda: self.mdi(f'M3 S{self.rpm.value()}'),
                                        'start'),
                                 button('Stop', lambda: self.mdi('M5'), 'spindleStop')]
-        spindle.addSpacing(12)
-        for widget in self.spindle_buttons:
-            spindle.addWidget(widget, 1)
-        body.addLayout(spindle)
+        grid.addLayout(spindle, 1, 1)
+        for column, widget in enumerate(self.spindle_buttons, start=2):
+            grid.addWidget(widget, 1, column)
+        body.addLayout(grid)
 
         body.addWidget(QFrame(objectName='line'))
         setup = QHBoxLayout()

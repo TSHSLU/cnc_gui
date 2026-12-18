@@ -157,7 +157,9 @@ QPushButton#jog {
     font-weight: bold;
 }
 
-QPushButton#start, QPushButton#spindleStop { font-weight: bold; }
+/* same padding, font size and height as #segment (the step buttons) */
+QPushButton#start, QPushButton#spindleStop { font-weight: bold; padding: 5px 12px;
+                                             font-size: 9pt; min-height: 22px; }
 QPushButton#start:enabled { background: #3fb950; border-color: #3fb950; color: #0d1117; }
 QPushButton#start:enabled:hover { background: #56d364; }
 QPushButton#spindleStop:enabled { background: #ff6b6b; border-color: #ff6b6b; color: #0d1117; }
@@ -193,7 +195,7 @@ QLineEdit#origin[tone="warn"] { border-color: #e3b341; color: #e3b341; }
 /* ---------------------------------------------------------------- inputs */
 
 QSpinBox#rpm {
-    min-width: 90px; max-width: 90px;
+    min-width: 70px;
     font-family: "DejaVu Sans Mono";
     font-size: 11pt;
     font-weight: bold;
