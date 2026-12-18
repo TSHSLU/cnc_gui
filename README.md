@@ -83,9 +83,8 @@ Usage in detail: [USAGE.md](USAGE.md), test list: [CHECKLIST GUI.md](<CHECKLIST 
   and the program shifted by the work offset)
   or Program (the file in work coordinates). Mouse: drag, wheel, double-click fits.
 
-**Design only, not wired yet:** the handwheel switch shows "on" and cannot be changed: switching the
-handwheel off needs a change in `cnc_manager` (today it can jog and stop during a program).
-The handwheel's connection status (`/cnc/handwheel`) is live.
+The handwheel switch turns dial and ring off (`/cnc/handwheel_toggle`), so that they cannot jog or
+stop a program; the stop button of the handwheel always works. After a start it is on.
 
 Buttons follow the manager's command matrix (`cnc_manager/core/state_machine.py`); STOP is
 never disabled. The manager stays the authority and its answer is always shown.

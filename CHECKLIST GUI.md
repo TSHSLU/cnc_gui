@@ -25,7 +25,7 @@ ros2 topic echo /cnc/status                       # terminal 3, optional, to com
 | 2 | Buttons in ALARM | Home, Unlock, Stop enabled; Run, Hold, Probe Z, jog, Send, ⊕ grey | ☐ | |
 | 3 | Switch to **Jog / MDI** and back | Left side and top right change; Position, status bar and STOP stay; the log moves between Log and MDI and keeps its lines | ☐ | |
 | 4 | Look at Position | MCS, origin and Work show numbers; WCS shows G54 | ☐ | |
-| 5 | Look at Handwheel (Jog / MDI) | Switch shown "on", cannot be clicked; dot `connected` (device plugged in) or `not connected` | ☐ | |
+| 5 | Look at Handwheel (Jog / MDI) | Switch on; a click turns dial and ring off, button 5 still stops; dot `connected` (device plugged in) or `not connected` | ☐ | |
 | 6 | Stop the stack (Ctrl+C in terminal 1) | Within ~2 s `● No manager`, all grey except STOP; handwheel `node not running` within ~3 s | ☐ | |
 | 7 | Start the stack again | GUI reconnects by itself, `● Connected · simulator` | ☐ | |
 

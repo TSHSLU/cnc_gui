@@ -70,9 +70,9 @@ including refusals with their reason, appears in the log.
 ## 4. Jog / MDI tab
 
 - **Handwheel:** the dot shows whether the handwheel is `connected`, `not connected` (no USB
-  device) or the `node not running`. The switch is design only for now: it shows "on" and
-  cannot be changed. **The handwheel is always active, also during a program: it can jog and
-  its stop button stops the program.**
+  device) or its `node not running`. The **switch** turns dial and ring on or off. **Switch it off
+  before a program:** otherwise releasing the ring stops the program. Button 5 always stops.
+  After every start of the launch the handwheel is on.
 - **Jog:** choose the **Step mm** (`0.01` / `0.1` / `1` / `10`); each click on `X± Y± Z±` moves
   one step. Allowed in `IDLE` and `JOG`. After homing, the manager refuses a step that would
   leave the soft limits (warning in the log). The jog feed is the manager's `jog_feed_mm_min`.
