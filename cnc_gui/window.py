@@ -13,15 +13,16 @@ Lengths are mm on screen and m in ROS; the conversion here is for display and in
 from pathlib import Path
 import time
 
-from PySide2.QtCore import Qt, QTimer
-from PySide2.QtWidgets import (QButtonGroup, QComboBox, QFileDialog, QFrame, QGridLayout,
-                               QHBoxLayout, QLabel, QMainWindow, QMessageBox, QProgressBar,
-                               QPushButton, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
+from PySide2.QtCore import QLocale, QRectF, QSize, Qt, QTimer
+from PySide2.QtGui import QColor, QDoubleValidator, QPainter
+from PySide2.QtWidgets import (QAbstractButton, QButtonGroup, QComboBox, QFileDialog, QFrame,
+                               QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+                               QMessageBox, QProgressBar, QPushButton, QSpinBox,
+                               QStackedWidget, QVBoxLayout, QWidget)
 
 from . import enable, gcode_parser
 from .console import Console, MdiInput
 from .editor import CodeEditor
-from .pill_switch import PillSwitch
 from .toolpath_view import ToolpathView
 
 PROGRAM_DIR = Path.home() / 'cnc_programs'
@@ -91,6 +92,8 @@ class MainWindow(QMainWindow):
         self.handwheel_seen = None  # time.monotonic() when it arrived
         self.path = None            # program file in the editor (absolute path)
         self.sent = []              # file line of each line the manager sends
+        self.shown_wcs = None       # 'G54'..'G59' on screen, None = unknown
+        self.stop_call = None       # call id of a big STOP: its answer triggers M5
         self.run_started = None     # time.monotonic() when the program started
         self.closing_now = False    # Ctrl+C: close without asking
 
@@ -156,7 +159,8 @@ class MainWindow(QMainWindow):
             'unlock': [self.unlock_button, self.jog_unlock_button],
             'probe': [self.probe_button],
             'start_program': [self.run_button],
-            'send_gcode': [self.send_button, *self.zero_buttons, *self.spindle_buttons],
+            'send_gcode': [self.send_button, self.wcs, *self.spindle_buttons],
+            'set_origin': [*self.origin.values(), *self.zero_buttons],     # also needs the WCS
             'jog_step': self.jog_buttons,
             'stop': [self.stop_button, self.jog_stop_button, self.big_stop],
         }
@@ -175,8 +179,8 @@ class MainWindow(QMainWindow):
         self.link = label('', 'badge')
         row.addWidget(self.link)
         # A software stop (/cnc/stop); the emergency stop is the hardware button.
-        self.big_stop = button('■  STOP', lambda: self.send('stop'), 'bigStop')
-        self.big_stop.setToolTip('Software stop (/cnc/stop). The emergency stop is the '
+        self.big_stop = button('■  STOP', self.stop_all, 'bigStop')
+        self.big_stop.setToolTip('Software stop of motion and spindle. The emergency stop is the '
                                  'hardware button on the machine.')
         row.addWidget(self.big_stop)
         return bar
@@ -260,7 +264,7 @@ class MainWindow(QMainWindow):
     def build_visualisation(self):
         frame, header, body = panel('Visualisation')
         self.view = ToolpathView()
-        # Machine and program are separate frames: without a work offset they cannot overlap.
+        # Machine shows the program at its place on the machine, Program the file alone.
         frames = QButtonGroup(self)
         for text in ('Machine', 'Program'):
             choice = button(text, lambda f=text.lower(): self.view.set_frame(f), 'segment', True)
@@ -334,17 +338,18 @@ class MainWindow(QMainWindow):
         self.rpm.setValue(5000)
         self.rpm.setButtonSymbols(QSpinBox.NoButtons)
         self.rpm.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        spindle.addWidget(self.rpm)
         spindle.addWidget(button('−', lambda: self.rpm.setValue(self.rpm.value() - 1000),
                                  'square'))
-        spindle.addWidget(self.rpm, 1)
         spindle.addWidget(button('+', lambda: self.rpm.setValue(self.rpm.value() + 1000),
                                  'square'))
         # M3 = on clockwise, M5 = off. The spindle state is not reported back.
         self.spindle_buttons = [button('Start', lambda: self.mdi(f'M3 S{self.rpm.value()}'),
                                        'start'),
-                                button('Stop', lambda: self.mdi('M5'), 'small')]
+                                button('Stop', lambda: self.mdi('M5'), 'spindleStop')]
+        spindle.addSpacing(12)
         for widget in self.spindle_buttons:
-            spindle.addWidget(widget)
+            spindle.addWidget(widget, 1)
         body.addLayout(spindle)
 
         body.addWidget(QFrame(objectName='line'))
@@ -380,43 +385,62 @@ class MainWindow(QMainWindow):
     def build_position(self):
         frame, header, body = panel('Position (mm)')
         header.addWidget(label('WCS', 'hint'))
-        # Selecting the work coordinate system follows later; shown, but not active yet.
+        # The selection follows the controller (show_wcs): MDI, a program or a stop change it too.
         self.wcs = QComboBox()
         self.wcs.addItems(WCS)
-        self.wcs.setEnabled(False)
-        self.wcs.setToolTip('Not active yet: the work offset is not reported by the manager')
+        self.wcs.setToolTip('Active work coordinate system; a stop goes back to G54')
+        self.wcs.activated[str].connect(self.mdi)      # only on user input: sends e.g. G55
+        self.wcs.wheelEvent = lambda event: event.ignore()     # no switch by scrolling over it
         header.addWidget(self.wcs)
 
         columns = QHBoxLayout()
         columns.setSpacing(0)
-        machine, work = QGridLayout(), QGridLayout()
+        machine, origin, work = QGridLayout(), QGridLayout(), QGridLayout()
+        self.origin_title = label('Origin', 'columnTitle')
         machine.addWidget(label('MCS', 'columnTitle'), 0, 0, 1, 2)
-        work.addWidget(label('G54', 'columnTitle'), 0, 0, 1, 3)
-        self.dro, self.zero_buttons = {}, []
+        origin.addWidget(self.origin_title, 0, 0, 1, 3)
+        work.addWidget(label('Work', 'columnTitle'), 0, 0, 1, 3)
+        number = QDoubleValidator(-9999.0, 9999.0, 3, self)
+        number.setNotation(QDoubleValidator.StandardNotation)
+        number.setLocale(QLocale.c())       # decimal point, whatever the system language
+        self.dro, self.work_dro, self.zero_buttons = {}, {}, []
+        self.origin, self.origin_buttons = {}, {}
         for row, axis in enumerate('XYZ', start=1):
-            for grid in (machine, work):
+            for grid in (machine, origin, work):
                 name = label(axis, 'axisName')
                 name.setProperty('axis', axis)
                 grid.addWidget(name, row, 0)
-            self.dro[axis] = label('—', 'dro')
-            self.dro[axis].setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            for dro in (self.dro, self.work_dro):
+                dro[axis] = label('—', 'dro')
+                dro[axis].setAlignment(Qt.AlignRight | Qt.AlignVCenter)
             machine.addWidget(self.dro[axis], row, 1)
-            # Work coordinates need the work offset, which /cnc/status does not carry yet.
-            work_value = label('—', 'dro')
-            work_value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-            work_value.setToolTip('Not reported by the manager yet')
-            work.addWidget(work_value, row, 1)
-            zero = button('⊕', lambda a=axis: self.mdi(f'G10 L20 P1 {a}0'), 'zero')
-            zero.setToolTip(f'G54 {axis} zero at the current position (G10 L20 P1 {axis}0)')
+
+            field = QLineEdit(objectName='origin')
+            field.setValidator(number)
+            field.setAlignment(Qt.AlignRight)
+            field.setToolTip(f'{axis} of the work zero in machine coordinates (mm)')
+            field.textEdited.connect(lambda _: self.refresh())
+            field.returnPressed.connect(lambda a=axis: self.set_origin(a))
+            self.origin[axis] = field
+            origin.addWidget(field, row, 1)
+            self.origin_buttons[axis] = button('Set', lambda a=axis: self.set_origin(a), 'small')
+            self.origin_buttons[axis].setToolTip('Store the typed origin in the controller')
+            origin.addWidget(self.origin_buttons[axis], row, 2)
+
+            self.work_dro[axis].setToolTip('Machine position relative to the origin')
+            work.addWidget(self.work_dro[axis], row, 1)
+            zero = button('⊕', lambda a=axis: self.mdi(f'G10 L20 P{self.wcs_number()} {a}0'),
+                          'zero')
+            zero.setToolTip(f'Set the {axis} origin to the current position')
             self.zero_buttons.append(zero)
             work.addWidget(zero, row, 2)
-        for grid in (machine, work):
+        for grid in (machine, origin, work):
             grid.setColumnStretch(1, 1)
-        machine.setContentsMargins(6, 0, 28, 0)
-        work.setContentsMargins(20, 0, 6, 0)
-        columns.addLayout(machine, 1)
-        columns.addWidget(QFrame(objectName='divider'))
-        columns.addLayout(work, 1)
+            grid.setHorizontalSpacing(8)
+            grid.setContentsMargins(14, 0, 14, 0)
+            if grid is not machine:
+                columns.addWidget(QFrame(objectName='divider'))
+            columns.addLayout(grid, 1)
         body.addLayout(columns)
         return frame
 
@@ -447,14 +471,35 @@ class MainWindow(QMainWindow):
         call_id = self.ros.call(command, data)
         if call_id is None:
             self.console.add('err', f'{text}: service not available (cnc_manager running?)')
-            return
+            return None
         self.console.add('cmd', text)
         if command in enable.GROUP_A:
             self.pending[call_id] = command
             self.refresh()
+        return call_id
+
+    def stop_all(self):
+        """
+        Stop motion, then the spindle (M5 in on_reply).
+
+        /cnc/stop alone leaves the spindle on in IDLE and JOG, where GRBL is not reset. The
+        manager keeps it that way because the handwheel calls it at every release of the ring.
+        """
+        self.stop_call = self.send('stop')
 
     def mdi(self, line):
         self.send('send_gcode', line)
+
+    def wcs_number(self):
+        """Return P of G10 for the system on screen: 1 = G54 .. 6 = G59."""
+        return WCS.index(self.shown_wcs) + 1
+
+    def set_origin(self, axis):
+        """Store the typed origin. G21 because a program may have left GRBL in inches."""
+        field = self.origin[axis]
+        if self.origin_buttons[axis].isEnabled():
+            field.setModified(False)
+            self.mdi(f'G21 G10 L2 P{self.wcs_number()} {axis}{float(field.text()):.3f}')
 
     def send_mdi(self):
         line = self.mdi_input.text().strip()
@@ -558,9 +603,29 @@ class MainWindow(QMainWindow):
         elif self.run_started is not None:
             self.show_elapsed()
             self.run_started = None
-        for axis, metres in zip('XYZ', status['mpos']):
-            self.dro[axis].setText(f'{metres * 1000.0:.3f}')      # m -> mm
+        mpos = [metres * 1000.0 for metres in status['mpos']]     # m -> mm
+        wco = status['wco'] and [metres * 1000.0 for metres in status['wco']]
+        for i, axis in enumerate('XYZ'):
+            self.dro[axis].setText(f'{mpos[i]:.3f}')
+            # + 0.0 turns a rounded -0.0 into 0.0
+            self.work_dro[axis].setText(f'{round(mpos[i] - wco[i], 3) + 0.0:.3f}' if wco else '—')
+        self.view.set_work_offset(wco)
+        self.show_wcs(status['wcs'], wco)
         self.refresh()
+
+    def show_wcs(self, wcs, wco):
+        """Show the active system and its origin; a value being typed stays until Set."""
+        if self.pending:
+            return      # a selection may be on its way; the status still has the old system
+        if wcs != self.shown_wcs:
+            self.shown_wcs = wcs
+            self.wcs.setCurrentIndex(self.wcs.findText(wcs or ''))
+            self.origin_title.setText(f'{wcs or "—"} origin (MCS)')
+            for field in self.origin.values():
+                field.setModified(False)    # typed for the other system
+        for i, axis in enumerate('XYZ'):
+            if not self.origin[axis].isModified():
+                self.origin[axis].setText(f'{round(wco[i], 3) + 0.0:.3f}' if wco else '')
 
     def on_position(self, x, y, z):
         self.view.add_position(x * 1000.0, y * 1000.0)            # m -> mm
@@ -569,6 +634,8 @@ class MainWindow(QMainWindow):
         self.ros.gui_arrival(call_id)
         self.pending.pop(call_id, None)
         self.console.add('resp' if success else 'err', f'{command}: {message}')
+        if call_id == self.stop_call:
+            self.mdi('M5')
         self.refresh()
 
     def on_driver(self, driver):
@@ -632,9 +699,15 @@ class MainWindow(QMainWindow):
         ready = self.path is not None and not self.editor.document().isModified()
         flags = enable.enabled(state, homed, realtime, self.connected, bool(self.pending), ready)
         flags['probe'] = flags['probe'] and self.params is not None   # its question needs them
+        flags['set_origin'] = flags['send_gcode'] and self.shown_wcs in WCS
         for command, widgets in self.controls.items():
             for widget in widgets:
                 widget.setEnabled(flags[command])
+        for axis, field in self.origin.items():
+            edited = field.isModified()
+            set_tone(field, 'warn' if edited else '')
+            self.origin_buttons[axis].setEnabled(
+                flags['set_origin'] and edited and field.hasAcceptableInput())
         if state == 'IDLE' and not flags['start_program']:
             self.job_program.setText(self.run_blocked(homed))
         holding = state == 'HOLD'
@@ -701,3 +774,31 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         event.accept()
+
+
+class PillSwitch(QAbstractButton):
+    """Checkable button drawn as a switch; the knob sits right when checked."""
+
+    def __init__(self):
+        super().__init__(checkable=True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.TRACK_ON = QColor('#4aa8ff')
+        self.TRACK_OFF = QColor('#3d444d')
+        self.KNOB = QColor('#f0f6fc')
+
+    def sizeHint(self):
+        return QSize(52, 28)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setOpacity(1.0 if self.isEnabled() else 0.5)
+        track = QRectF(1, 1, self.width() - 2, self.height() - 2)
+        radius = track.height() / 2
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(self.TRACK_ON if self.isChecked() else self.TRACK_OFF)
+        painter.drawRoundedRect(track, radius, radius)
+        knob = track.height() - 6
+        x = track.right() - knob - 3 if self.isChecked() else track.left() + 3
+        painter.setBrush(self.KNOB)
+        painter.drawEllipse(QRectF(x, track.top() + 3, knob, knob))

@@ -1,9 +1,9 @@
 """
 Toolpath view: a 2D XY drawing with QPainter, in one of two coordinate frames.
 
-/cnc/status has no work offset, so the program (work coordinates) and the machine (soft-limit
-envelope, tool, trail: machine coordinates) cannot be laid over each other correctly. The view
-shows one frame at a time and says which one, instead of drawing a misleading overlay.
+Machine: soft-limit envelope, tool and trail, with the program shifted by the active work offset.
+While the offset is unknown the program is left out, instead of drawing it in a wrong place.
+Program: the file alone, in work coordinates.
 """
 
 from collections import deque
@@ -51,6 +51,7 @@ class ToolpathView(QWidget):
         self.done_below = 0         # moves on file lines below this one are done
         self.envelope = None        # (xmin, ymin, xmax, ymax) machine mm
         self.tool = None            # (x, y) machine mm
+        self.work_offset = None     # (x, y, z) mm, None = unknown
         self.trail = deque(maxlen=TRAIL_POINTS)
 
         self.scale = 2.0            # pixels per mm
@@ -78,6 +79,12 @@ class ToolpathView(QWidget):
         self.envelope = (x_limits[0], y_limits[0], x_limits[1], y_limits[1])
         if self.frame == 'machine':
             self.fit()
+
+    def set_work_offset(self, offset):
+        """Place the program on the machine; None = unknown, the program is not drawn there."""
+        if offset != self.work_offset:
+            self.work_offset = offset
+            self.update()
 
     def add_position(self, x, y):
         """Take the live tool position (machine mm) and extend the trail."""
@@ -215,6 +222,11 @@ class ToolpathView(QWidget):
             painter.setBrush(Qt.NoBrush)
             xmin, ymin, xmax, ymax = self.envelope
             painter.drawRect(QRectF(xmin, ymin, xmax - xmin, ymax - ymin))
+        if self.work_offset:
+            painter.save()
+            painter.translate(self.work_offset[0], self.work_offset[1])
+            self.draw_program(painter)
+            painter.restore()
         if len(self.trail) > 1:
             painter.setPen(pen('trail', 1.2))
             painter.drawPolyline(QPolygonF([QPointF(x, y) for x, y in self.trail]))

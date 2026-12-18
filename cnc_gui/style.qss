@@ -157,8 +157,11 @@ QPushButton#jog {
     font-weight: bold;
 }
 
-QPushButton#start:enabled { background: #3fb950; border-color: #3fb950; color: #0d1117;
-                            font-weight: bold; }
+QPushButton#start, QPushButton#spindleStop { font-weight: bold; }
+QPushButton#start:enabled { background: #3fb950; border-color: #3fb950; color: #0d1117; }
+QPushButton#start:enabled:hover { background: #56d364; }
+QPushButton#spindleStop:enabled { background: #ff6b6b; border-color: #ff6b6b; color: #0d1117; }
+QPushButton#spindleStop:enabled:hover { background: #ff8585; }
 QPushButton#send { font-weight: bold; padding: 8px 16px; }
 
 QPushButton#square, QPushButton#zero {
@@ -182,9 +185,15 @@ QLabel#dro {
     color: #f0f6fc;
 }
 
+/* Origin of the work coordinate system; amber while a typed value is not set yet. */
+QLineEdit#origin { font-size: 13pt; padding: 4px 6px; min-width: 90px; max-width: 130px; }
+QLineEdit#origin:disabled { color: #8b949e; }
+QLineEdit#origin[tone="warn"] { border-color: #e3b341; color: #e3b341; }
+
 /* ---------------------------------------------------------------- inputs */
 
 QSpinBox#rpm {
+    min-width: 90px; max-width: 90px;
     font-family: "DejaVu Sans Mono";
     font-size: 11pt;
     font-weight: bold;
@@ -203,7 +212,6 @@ QComboBox {
 }
 
 QComboBox:disabled { color: #8b949e; }
-QComboBox::drop-down { border: none; width: 0; }   /* placeholder for now, no arrow */
 QComboBox QAbstractItemView { background: #2d333b; selection-background-color: #4aa8ff; }
 
 QPlainTextEdit, QLineEdit {
