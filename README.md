@@ -75,13 +75,15 @@ Usage in detail: [USAGE.md](USAGE.md), test list: [CHECKLIST GUI.md](<CHECKLIST 
   Start / Stop (`M3 S…` / `M5`), Home, Unlock, Probe Z (asks first), Stop; MDI with history (↑ ↓).
 - One log on both tabs: own commands and every manager reply (rejections included), plus
   `/rosout` of `cnc_manager`, `grbl_device` and `fake_grbl`.
-- Position: machine coordinates (MCS) from `/cnc/status`. The ⊕ buttons set the G54 zero
-  (`G10 L20 P1 X0` etc.).
-- Visualisation: either Machine (soft-limit envelope, tool, travelled path; Clear empties it)
+- Position: machine coordinates (MCS) and work coordinates (`mpos - wco`) from `/cnc/status`;
+  Work shows `—` while the offset is unknown. The dropdown
+  selects G54-G59. Its origin (machine coordinates) is editable with Set (`G10 L2`); ⊕ sets it
+  to the current position (`G10 L20`).
+- Visualisation: either Machine (soft-limit envelope, tool, travelled path that Clear empties,
+  and the program shifted by the work offset)
   or Program (the file in work coordinates). Mouse: drag, wheel, double-click fits.
 
-**Design only, not wired yet:** the G54 values (`—`) and the WCS selection need the work
-offset in `/cnc/status`. The handwheel switch shows "on" and cannot be changed: switching the
+**Design only, not wired yet:** the handwheel switch shows "on" and cannot be changed: switching the
 handwheel off needs a change in `cnc_manager` (today it can jog and stop during a program).
 The handwheel's connection status (`/cnc/handwheel`) is live.
 
@@ -98,6 +100,6 @@ RESET, ETA. They need data or commands that `/cnc/*` does not offer, or were not
 | `cnc_gui/main.py` | entry point, ROS thread, shutdown, Ctrl+C |
 | `cnc_gui/ros_bridge.py` | ROS node and the Qt signals to the GUI thread |
 | `cnc_gui/window.py` | main window |
-| `cnc_gui/editor.py`, `console.py`, `toolpath_view.py`, `pill_switch.py` | widgets |
+| `cnc_gui/editor.py`, `console.py`, `toolpath_view.py`, | widgets |
 | `cnc_gui/enable.py`, `gcode_parser.py`, `latency_log.py` | plain Python, tested with pytest |
 | `cnc_gui/style.qss` | dark theme |

@@ -29,7 +29,7 @@ leaves `cnc_manager` running, and the GUI reconnects by itself when the manager 
 │ Auto:      Program           │ Auto:      Visualisation                      │
 │            Job control       │ Jog / MDI: MDI (log + input)                  │
 │            Log               ├───────────────────────────────────────────────┤
-│ Jog / MDI: Jog, spindle,     │ Position (mm): MCS │ G54 ⊕                    │
+│ Jog / MDI: Jog, spindle,     │ Position (mm): MCS │ Work ⊕                   │
 │            Home/Unlock/Probe │ Status bar: state, homed                      │
 └──────────────────────────────┴───────────────────────────────────────────────┘
 ```
@@ -79,6 +79,8 @@ including refusals with their reason, appears in the log.
 - **Spindle:** set the RPM (field or `−`/`+` in steps of 1000, max 8000), **Start** (`M3 S…`),
   **Stop** (`M5`). These are MDI commands, so they work only in `IDLE`. The spindle state is
   not reported back: check the machine.
+- The big red **STOP** at the top stops motion and then the spindle (`M5`). The smaller **Stop**
+  buttons and the handwheel leave the spindle on in `IDLE` and `JOG`.
 - **Home**, **Unlock**, **Probe Z** and **Stop**: see section 5.
 - **MDI:** type a G-code line, Enter or **Send**. Only in `IDLE`. **↑ / ↓** bring back earlier
   lines. GRBL system commands (`$H`, `$X`, …) are refused by the manager; use the buttons.
@@ -100,9 +102,15 @@ the probe fails and the machine goes to `ALARM`.
 ## 6. Position
 
 - **MCS:** machine coordinates in mm, from `/cnc/status`.
-- **G54:** the **⊕** buttons set the G54 zero of that axis at the current position
-  (`G10 L20 P1 X0` etc.). The G54 values show `—` and the **WCS** selection is greyed out:
-  the work offset is not reported by the manager yet.
+- **WCS:** selects the work coordinate system G54–G59. It always shows what the controller
+  reports. **A stop goes back to G54**, so check it before the next program.
+- **Origin:** where the zero of the selected system is, in machine coordinates. Type a value and
+  press **Set** (or Enter); it is amber until then. Choosing another system drops it.
+- **Work:** position of the machine relative to that origin, `—` while it is unknown.
+- **⊕** sets the origin of that axis to the current position.
+- Origins are stored in the controller for good and overwrite the old value, without undo.
+- The origin includes `G92` and tool length offsets, if a program uses them.
+- **Probe Z** sets Z of the selected system. The zero buttons of the web page always set G54.
 
 ## 7. Auto tab
 

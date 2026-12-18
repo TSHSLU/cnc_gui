@@ -24,7 +24,7 @@ ros2 topic echo /cnc/status                       # terminal 3, optional, to com
 | 1 | Start the GUI | Header `ROS2 CNC`, `● Connected · simulator`, STOP; tab **Auto** active; status bar `ALARM`, `Not homed` | ☐ | |
 | 2 | Buttons in ALARM | Home, Unlock, Stop enabled; Run, Hold, Probe Z, jog, Send, ⊕ grey | ☐ | |
 | 3 | Switch to **Jog / MDI** and back | Left side and top right change; Position, status bar and STOP stay; the log moves between Log and MDI and keeps its lines | ☐ | |
-| 4 | Look at Position | MCS shows numbers; G54 shows `—`; WCS dropdown grey | ☐ | |
+| 4 | Look at Position | MCS, origin and Work show numbers; WCS shows G54 | ☐ | |
 | 5 | Look at Handwheel (Jog / MDI) | Switch shown "on", cannot be clicked; dot `connected` (device plugged in) or `not connected` | ☐ | |
 | 6 | Stop the stack (Ctrl+C in terminal 1) | Within ~2 s `● No manager`, all grey except STOP; handwheel `node not running` within ~3 s | ☐ | |
 | 7 | Start the stack again | GUI reconnects by itself, `● Connected · simulator` | ☐ | |
@@ -52,7 +52,7 @@ ros2 topic echo /cnc/status                       # terminal 3, optional, to com
 
 | # | Action | Expected | ✓ | Note |
 |---|---|---|---|---|
-| 17 | ⊕ next to X, Y, Z | Log shows `G10 L20 P1 X0` etc., answers ok; MCS unchanged | ☐ | |
+| 17 | ⊕ next to X, Y, Z | Log shows `G10 L20 P1 X0` etc. (P1 = G54), answers ok; origin = MCS, Work 0, MCS unchanged | ☐ | |
 | 18 | MDI `G0 X20 Y10`, Enter | State `MDI` then `IDLE`, input empties | ☐ | |
 | 19 | ↑ in the MDI field, then ↑ again, then ↓ ↓ | Last line, the one before, back to an empty line | ☐ | |
 | 20 | MDI `$H` | Refused, red `!` line with the reason | ☐ | |
