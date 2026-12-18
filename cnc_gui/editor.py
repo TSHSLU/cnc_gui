@@ -8,12 +8,12 @@ from PySide2.QtGui import QTextCursor, QTextFormat
 from PySide2.QtWidgets import QPlainTextEdit, QTextEdit, QWidget
 
 RULES = [   # (pattern, colour, italic); later rules win, so comments come last
-    (r'[Nn]\d+', '#56606e', False),
+    (r'[Nn]\d+', '#6e7681', False),
     (r'[Gg]\d+(\.\d+)?', '#f0a020', False),
     (r'[Mm]\d+', '#e04cf0', False),
     (r'[XYZIJKRxyzijkr]\s*[-+]?[\d.]+', '#38bdf8', False),
     (r'[FSPfsp]\s*[-+]?[\d.]+', '#22c55e', False),
-    (r'\([^)]*\)|;.*', '#56606e', True),
+    (r'\([^)]*\)|;.*', '#6e7681', True),
 ]
 
 
@@ -84,13 +84,13 @@ class CodeEditor(QPlainTextEdit):
     def paint_numbers(self, event):
         """Paint the numbers of the visible lines; the running one in amber."""
         painter = QPainter(self.numbers)
-        painter.fillRect(event.rect(), QColor('#0b1017'))
+        painter.fillRect(event.rect(), QColor('#0d1117'))
         block = self.firstVisibleBlock()
         top = self.blockBoundingGeometry(block).translated(self.contentOffset()).top()
         height = self.fontMetrics().height()
         while block.isValid() and top <= event.rect().bottom():
             number = block.blockNumber() + 1
-            painter.setPen(QColor('#f0a020' if number == self.running else '#3d4652'))
+            painter.setPen(QColor('#e3b341' if number == self.running else '#6e7681'))
             painter.drawText(0, int(top), self.numbers.width() - 6, height, Qt.AlignRight,
                              str(number))
             top += self.blockBoundingRect(block).height()
@@ -105,7 +105,7 @@ class CodeEditor(QPlainTextEdit):
         if number:
             marker = QTextEdit.ExtraSelection()
             style = QTextCharFormat()
-            style.setBackground(QColor('#2a1f0a'))
+            style.setBackground(QColor('#3a3020'))
             style.setProperty(QTextFormat.FullWidthSelection, True)
             marker.format = style
             marker.cursor = QTextCursor(self.document().findBlockByNumber(number - 1))

@@ -17,70 +17,72 @@ ros2 run cnc_gui gui                              # terminal 2 (over SSH: DISPLA
 ros2 topic echo /cnc/status                       # terminal 3, optional, to compare
 ```
 
-### A1. Start and connection
+### A1. Start, connection, layout
 
 | # | Action | Expected | ✓ | Note |
 |---|---|---|---|---|
-| 1 | Start the GUI | Window opens, header `SRC SIMULATOR`, `● LINK`, state `ALARM`, `NOT HOMED` | ☐ | |
-| 2 | Look at JOG FEED | Shows `600 mm/min` (manager parameter) | ☐ | |
-| 3 | Buttons in ALARM | HOME, UNLOCK, STOP enabled; RUN, PROBE, jog, MDI SEND grey | ☐ | |
-| 4 | Stop the stack (Ctrl+C in terminal 1) | Within ~1.5 s `● NO MANAGER`, all grey except STOP | ☐ | |
-| 5 | Start the stack again | GUI reconnects by itself, `● LINK`, JOG FEED shown again | ☐ | |
+| 1 | Start the GUI | Header `ROS2 CNC`, `● Connected · simulator`, STOP; tab **Auto** active; status bar `ALARM`, `Not homed` | ☐ | |
+| 2 | Buttons in ALARM | Home, Unlock, Stop enabled; Run, Hold, Probe Z, jog, Send, ⊕ grey | ☐ | |
+| 3 | Switch to **Jog / MDI** and back | Left side and top right change; Position, status bar and STOP stay; the log moves between Log and MDI and keeps its lines | ☐ | |
+| 4 | Look at Position | MCS shows numbers; G54 shows `—`; WCS dropdown grey | ☐ | |
+| 5 | Look at Handwheel (Jog / MDI) | Switch shown "on", cannot be clicked; dot `connected` (device plugged in) or `not connected` | ☐ | |
+| 6 | Stop the stack (Ctrl+C in terminal 1) | Within ~2 s `● No manager`, all grey except STOP; handwheel `node not running` within ~3 s | ☐ | |
+| 7 | Start the stack again | GUI reconnects by itself, `● Connected · simulator` | ☐ | |
 
 ### A2. Homing and unlock
 
 | # | Action | Expected | ✓ | Note |
 |---|---|---|---|---|
-| 6 | UNLOCK | `IDLE`, still `NOT HOMED`; RUN and PROBE stay grey | ☐ | |
-| 7 | HOME | `HOMING` then `IDLE`, `HOMED`, MPos 0.000 / 0.000 / 0.000 | ☐ | |
-| 8 | Console | `» home` and `« home: …` answer | ☐ | |
+| 8 | Unlock | `IDLE`, still `Not homed`; Run and Probe Z stay grey | ☐ | |
+| 9 | Home | `HOMING` then `IDLE`, `Homed`, MCS 0.000 / 0.000 / 0.000 | ☐ | |
+| 10 | Log | `» home` and `« home: …` answer | ☐ | |
 
-### A3. Jog
-
-| # | Action | Expected | ✓ | Note |
-|---|---|---|---|---|
-| 9 | Step 1 mm, X+ | MPos X +1.000 | ☐ | |
-| 10 | Steps 0.01 / 0.1 / 10 mm on Y+ | Y changes by exactly that step | ☐ | |
-| 11 | Z− then Z+ (1 mm) | Z −1.000 then back to 0.000 | ☐ | |
-| 12 | Jog past a soft limit (e.g. X− at 0, homed) | No move, manager warning in the console | ☐ | |
-| 13 | CONT, hold X+ for ~2 s, release | Moves while held, stops at release, state back to `IDLE` | ☐ | |
-| 14 | CONT, hold Y+ and switch window (Alt+Tab) | Jog stops, console shows `stop (focus lost)` | ☐ | |
-| 15 | Toolpath MACHINE view | Tool dot and trail follow the jogs, envelope visible | ☐ | |
-
-### A4. Position zero, MDI and spindle
+### A3. Jog (Jog / MDI tab)
 
 | # | Action | Expected | ✓ | Note |
 |---|---|---|---|---|
-| 16 | Press 0 next to X, Y, Z | Console shows `G10 L20 P1 X0` etc., answers ok; MPos unchanged | ☐ | |
-| 17 | MDI `G0 X20 Y10`, Enter | State `MDI` then `IDLE`, MPos X 20 Y 10 (if zero was at 0) | ☐ | |
-| 18 | Press Enter again | Same line sent again | ☐ | |
-| 19 | MDI `$H` | Refused, red `!` line with the reason | ☐ | |
-| 20 | Spindle 5000, CW / CCW / OFF | Console `M3 S5000`, `M4 S5000`, `M5`, all answered ok | ☐ | |
+| 11 | Step 1, X+ | MCS X +1.000 | ☐ | |
+| 12 | Steps 0.01 / 0.1 / 10 on Y+ | Y changes by exactly that step | ☐ | |
+| 13 | Z− then Z+ (step 1) | Z −1.000 then back to 0.000 | ☐ | |
+| 14 | Jog past a soft limit (e.g. X− at 0, homed) | No move, red manager warning in the log | ☐ | |
+| 15 | Auto → Visualisation, Machine | Tool dot and travelled path follow the jogs, envelope visible | ☐ | |
+| 16 | Visualisation **Clear** | Travelled path gone, tool dot stays | ☐ | |
 
-### A5. Program
+### A4. Work zero, MDI and spindle
 
 | # | Action | Expected | ✓ | Note |
 |---|---|---|---|---|
-| 21 | OPEN a test file (e.g. `~/grbl_ros_ws/test_square.nc`) | Name, line count, PROGRAM view shows the path | ☐ | |
-| 22 | Edit one character | Name gets `●`, RUN grey | ☐ | |
-| 23 | NEW with unsaved changes | Asks before discarding; answer No keeps the text | ☐ | |
-| 24 | SAVE | `●` gone, RUN enabled, console `saved …` | ☐ | |
-| 25 | RUN | `RUNNING`, LINE i / N and % advance, running line marked in the editor, editor read-only | ☐ | |
-| 26 | HOLD during the run | `HOLD`, MPos stands still, button shows RESUME | ☐ | |
-| 27 | RESUME | `RUNNING` again, continues | ☐ | |
-| 28 | Let it finish | 100 %, `IDLE`, done lines green in PROGRAM view | ☐ | |
-| 29 | RUN again, then STOP | `IDLE`, still `HOMED`, run ends | ☐ | |
+| 17 | ⊕ next to X, Y, Z | Log shows `G10 L20 P1 X0` etc., answers ok; MCS unchanged | ☐ | |
+| 18 | MDI `G0 X20 Y10`, Enter | State `MDI` then `IDLE`, input empties | ☐ | |
+| 19 | ↑ in the MDI field, then ↑ again, then ↓ ↓ | Last line, the one before, back to an empty line | ☐ | |
+| 20 | MDI `$H` | Refused, red `!` line with the reason | ☐ | |
+| 21 | Spindle 5000, Start, then Stop | Log `M3 S5000`, `M5`, both answered ok | ☐ | |
+| 22 | Log **Clear** (in Log or MDI) | Log empty on both tabs | ☐ | |
+
+### A5. Program (Auto tab)
+
+| # | Action | Expected | ✓ | Note |
+|---|---|---|---|---|
+| 23 | Open a test file (e.g. `~/grbl_ros_ws/test_square.nc`) | File name in the Program header, text in the editor | ☐ | |
+| 24 | Visualisation **Program** with a G54 program | The path is drawn (G53 moves are not) | ☐ | |
+| 25 | Edit one character | Name gets `●`, Run grey | ☐ | |
+| 26 | Open with unsaved changes | Asks before discarding; No keeps the text | ☐ | |
+| 27 | Save as (same name) | `●` gone, Run enabled, log `saved …` | ☐ | |
+| 28 | Run | `RUNNING`, line i / N, bar and % advance, elapsed time runs, running line marked, editor read-only | ☐ | |
+| 29 | Hold during the run | `HOLD`, MCS stands still, button shows Resume | ☐ | |
+| 30 | Resume | `RUNNING` again, continues | ☐ | |
+| 31 | Let it finish | 100 %, `IDLE`, done lines green in Program view | ☐ | |
+| 32 | Run again, then Stop | `IDLE`, still `Homed`, run ends | ☐ | |
 
 ### A6. Long move, probe, close
 
 | # | Action | Expected | ✓ | Note |
 |---|---|---|---|---|
-| 30 | MDI `G1 X200 F100`, then STOP after a few seconds | Window stays responsive during the move; STOP ends it, answer `unterbrochen` | ☐ | |
-| 31 | PROBE Z | Confirmation dialog with max travel and plate thickness; Yes → `PROBING`, then `IDLE` (simulator contacts at Z −5) | ☐ | |
-| 32 | PROBE Z, answer No | Nothing is sent | ☐ | |
-| 33 | Compare with terminal 3 | State and mpos (×1000 = mm) match the GUI | ☐ | |
-| 34 | CONT, hold X+ and close the window with the mouse still pressed (or Ctrl+C in terminal 2) | GUI closes, machine stops, manager and fake keep running | ☐ | |
-| 35 | Close with unsaved program changes | Asks first; Ctrl+C in the terminal closes without asking | ☐ | |
+| 33 | MDI `G1 X200 F100`, then STOP (header) after a few seconds | Window stays responsive; STOP ends it, answer `unterbrochen` | ☐ | |
+| 34 | Probe Z | Confirmation with max travel and plate thickness; Yes → `PROBING`, then `IDLE` (simulator contacts at Z −5) | ☐ | |
+| 35 | Probe Z, answer No | Nothing is sent | ☐ | |
+| 36 | Compare with terminal 3 | State and mpos (×1000 = mm) match the GUI | ☐ | |
+| 37 | Close with unsaved program changes | Asks first; Ctrl+C in the terminal closes without asking; manager and fake keep running | ☐ | |
 
 Stop the stack with Ctrl+C in terminal 1.
 
@@ -96,18 +98,18 @@ ros2 run cnc_gui gui --ros-args -p latency_log:=$HOME/gui_latency_$(date +%F_%H%
 
 | # | Action | Expected | ✓ | Note |
 |---|---|---|---|---|
-| B1 | Start | `SRC MACHINE`, `● LINK`, state `ALARM` (or `IDLE` if GRBL was unlocked) | ☐ | |
-| B2 | No `NO REALTIME …` warning | Pause/stop are available | ☐ | |
-| B3 | HOME | Machine references, `IDLE`, `HOMED` | ☐ | |
-| B4 | Jog 1 mm and 0.1 mm on X, Y, Z | Moves by the step, MPos matches the machine | ☐ | |
-| B5 | CONT: hold X+ briefly, release | Stops right at release, no run-on | ☐ | |
-| B6 | CONT: hold Y+ and switch window | Stops | ☐ | |
-| B7 | MDI `G0` small move, then 0 on X | Moves; `G10` answered ok | ☐ | |
-| B8 | PROBE Z with plate and clip | Stops at contact, retracts, work Z0 set (check with a short MDI move) | ☐ | |
-| B9 | RUN `test_square.nc` (low feed, above the workpiece) | Runs, line marking and progress match the machine | ☐ | |
-| B10 | HOLD / RESUME / STOP during the run | Machine pauses, continues, stops; still `HOMED` after STOP | ☐ | |
+| B1 | Start | `● Connected · machine`, state `ALARM` (or `IDLE` if GRBL was unlocked) | ☐ | |
+| B2 | No `No realtime …` warning | Pause and stop are available | ☐ | |
+| B3 | Layout on the machine screen | Everything readable, nothing cut off, both tabs | ☐ | |
+| B4 | Home | Machine references, `IDLE`, `Homed` | ☐ | |
+| B5 | Jog 1 mm and 0.1 mm on X, Y, Z | Moves by the step, MCS matches the machine | ☐ | |
+| B6 | Handwheel dot | `connected` with the handwheel plugged in, `not connected` after unplugging | ☐ | |
+| B7 | MDI small `G0` move, then ⊕ X | Moves; `G10` answered ok | ☐ | |
+| B8 | Probe Z with plate and clip | Stops at contact, retracts, work Z0 set (check with a short MDI move) | ☐ | |
+| B9 | Run `test_square.nc` (low feed, above the workpiece) | Runs, line marking and progress match the machine | ☐ | |
+| B10 | Hold / Resume / Stop during the run | Machine pauses, continues, stops; still `Homed` after Stop | ☐ | |
 | B11 | Long MDI move, then STOP | GUI responsive, machine stops | ☐ | |
-| B12 | Spindle CW / OFF (only if safe) | Spindle starts at the set RPM and stops | ☐ | |
+| B12 | Spindle Start / Stop (only if safe) | Spindle starts at the set RPM and stops | ☐ | |
 | B13 | Close the GUI | Manager keeps running, machine stays still | ☐ | |
 | B14 | Latency CSV | One row per command; check after the session | ☐ | |
 

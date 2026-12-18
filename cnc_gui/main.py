@@ -27,7 +27,7 @@ def main():
     # No rclpy signal handlers: Ctrl+C closes the window, which shuts ROS down in order.
     rclpy.init(args=sys.argv, signal_handler_options=SignalHandlerOptions.NO)
     app = QApplication(remove_ros_args(sys.argv))
-    app.setFont(QFont('DejaVu Sans Mono', 10))
+    app.setFont(QFont('DejaVu Sans', 10))
     app.setStyleSheet(Path(__file__).with_name('style.qss').read_text(encoding='utf-8'))
 
     bridge = Bridge()

@@ -16,14 +16,14 @@ from PySide2.QtWidgets import QWidget
 from .gcode_parser import bounds
 
 COLOURS = {
-    'background': '#0a0f15', 'grid': '#141c27', 'text': '#6b7685',
-    'x_axis': '#7f1d1d', 'y_axis': '#14532d',
-    'cut': '#38bdf8', 'done': '#22c55e', 'rapid': '#6b7685', 'probe': '#c084fc',
-    'envelope': '#f0a020', 'trail': '#f0a020', 'tool': '#fbbf24',
+    'background': '#0d1117', 'grid': '#161b22', 'text': '#6e7681',
+    'x_axis': '#6e2b2b', 'y_axis': '#22452c',
+    'cut': '#4aa8ff', 'done': '#3fb950', 'rapid': '#6e7681', 'probe': '#bc8cff',
+    'envelope': '#8b949e', 'trail': '#e3b341', 'tool': '#e3b341',
 }
 FRAME_TEXT = {
-    'machine': 'MACHINE · MPos (G53) · envelope = manager soft limits',
-    'program': 'PROGRAM · work coordinates · work offset unknown, not placed on the machine',
+    'machine': 'machine coordinates',
+    'program': 'work coordinates (not placed on the machine)',
 }
 GRID_MM = (0.1, 0.5, 1, 5, 10, 50, 100, 500)   # grid spacing: the first that is wide enough
 GRID_MIN_PX = 28
@@ -45,7 +45,6 @@ class ToolpathView(QWidget):
         super().__init__()
         self.setMinimumSize(300, 200)
         self.frame = 'machine'
-        self.visible = {'grid': True, 'rapids': True, 'trail': True, 'envelope': True}
 
         self.moves = []             # gcode_parser.Move list (work coordinates, mm)
         self.polygons = []          # one QPolygonF per move, built once per program
@@ -92,8 +91,9 @@ class ToolpathView(QWidget):
         self.frame = frame
         self.fit()
 
-    def set_visible(self, layer, on):
-        self.visible[layer] = on
+    def clear_trail(self):
+        """Forget the path the tool has travelled so far."""
+        self.trail.clear()
         self.update()
 
     # ---------------------------------------------------------------- view
@@ -168,7 +168,7 @@ class ToolpathView(QWidget):
         t = self.transform()
         painter.setTransform(t)
 
-        grid = self.draw_grid(painter, t)
+        self.draw_grid(painter, t)
         if self.frame == 'program':
             self.draw_program(painter)
         else:
@@ -178,27 +178,24 @@ class ToolpathView(QWidget):
         painter.resetTransform()
         painter.setPen(QColor(COLOURS['text']))
         painter.drawText(10, 18, FRAME_TEXT[self.frame])
-        painter.drawText(10, self.height() - 10, f'grid {grid:g} mm · {self.scale:.2f} px/mm')
 
     def draw_grid(self, painter, t):
-        """Draw grid and axes; return the grid spacing (mm)."""
+        """Draw grid and axes; the spacing follows the zoom."""
         view = t.inverted()[0].mapRect(QRectF(self.rect()))
         step = next((mm for mm in GRID_MM if mm * self.scale >= GRID_MIN_PX), GRID_MM[-1])
-        if self.visible['grid']:
-            painter.setPen(pen('grid', 1))
-            x = math.floor(view.left() / step) * step
-            while x <= view.right():
-                painter.drawLine(QPointF(x, view.top()), QPointF(x, view.bottom()))
-                x += step
-            y = math.floor(view.top() / step) * step
-            while y <= view.bottom():
-                painter.drawLine(QPointF(view.left(), y), QPointF(view.right(), y))
-                y += step
+        painter.setPen(pen('grid', 1))
+        x = math.floor(view.left() / step) * step
+        while x <= view.right():
+            painter.drawLine(QPointF(x, view.top()), QPointF(x, view.bottom()))
+            x += step
+        y = math.floor(view.top() / step) * step
+        while y <= view.bottom():
+            painter.drawLine(QPointF(view.left(), y), QPointF(view.right(), y))
+            y += step
         painter.setPen(pen('x_axis', 1))
         painter.drawLine(QPointF(view.left(), 0), QPointF(view.right(), 0))
         painter.setPen(pen('y_axis', 1))
         painter.drawLine(QPointF(0, view.top()), QPointF(0, view.bottom()))
-        return step
 
     def draw_program(self, painter):
         styles = {
@@ -208,19 +205,17 @@ class ToolpathView(QWidget):
             'done': pen('done'),
         }
         for move, polygon in zip(self.moves, self.polygons):
-            if move.kind == 'rapid' and not self.visible['rapids']:
-                continue
             style = 'done' if move.kind == 'cut' and move.line < self.done_below else move.kind
             painter.setPen(styles[style])
             painter.drawPolyline(polygon)
 
     def draw_machine(self, painter, t):
-        if self.envelope and self.visible['envelope']:
+        if self.envelope:
             painter.setPen(pen('envelope', 1.2, Qt.DashLine))
             painter.setBrush(Qt.NoBrush)
             xmin, ymin, xmax, ymax = self.envelope
             painter.drawRect(QRectF(xmin, ymin, xmax - xmin, ymax - ymin))
-        if self.visible['trail'] and len(self.trail) > 1:
+        if len(self.trail) > 1:
             painter.setPen(pen('trail', 1.2))
             painter.drawPolyline(QPolygonF([QPointF(x, y) for x, y in self.trail]))
         if self.tool:

@@ -64,28 +64,32 @@ cd ~/grbl_ros_ws/src/cnc_gui && python3 -m pytest test -q
 
 ## What it shows and does
 
-- Header: manager state, driver (SIMULATOR / MACHINE from the node graph), homed, a warning
-  if realtime commands are unavailable, link (no `/cnc/status` for 1.5 s = NO MANAGER), STOP.
-- Position: machine coordinates (MPos) from `/cnc/status`. The 0 buttons send
-  `G10 L20 P1 X0` etc. The work offset is not reported by the manager, so no WPos is shown.
-- Jog: steps 0.01 / 0.1 / 1 / 10 mm on `/cnc/jog_step`. CONT: hold a button to move (pieces
-  every 50 ms, like the handwheel ring), release, focus loss or closing the window sends
-  `/cnc/stop`. The jog feed is the manager parameter `jog_feed_mm_min` (read only).
-- Spindle: CW / CCW / OFF as MDI `M3 S…` / `M4 S…` / `M5`. The spindle state is not reported.
-- Toolpath: either MACHINE (soft-limit envelope, tool, trail) or PROGRAM (the file in work
-  coordinates). Without the work offset the two cannot be laid over each other.
-- Job control: RUN (`/cnc/start_program` with the saved file), HOLD / RESUME, STOP, HOME,
-  UNLOCK, PROBE Z (asks first). Line i/N, progress and elapsed time.
-- Program: files in `~/cnc_programs/` (created on start): new, open, edit, save. The running
-  line is marked. RUN needs the file saved.
-- Console: own commands and every manager reply (rejections included), plus `/rosout` of
-  `cnc_manager`, `grbl_device` and `fake_grbl`. MDI line at the bottom.
+Usage in detail: [USAGE.md](USAGE.md), test list: [CHECKLIST GUI.md](<CHECKLIST GUI.md>).
+
+- Header: `ROS2 CNC`, connection (manager, GRBL, machine or simulator from the node graph),
+  a warning if realtime commands are unavailable, STOP. Two tabs below: **Auto** and
+  **Jog / MDI**. Position and the status bar (state, homed) stay visible on both.
+- Auto: program (open, edit, save as; the running line is marked), job control (Run,
+  Hold / Resume, Stop, Home, Unlock, line i/N, progress, elapsed time), log, visualisation.
+- Jog / MDI: handwheel status, jog steps 0.01 / 0.1 / 1 / 10 mm on `/cnc/jog_step`, spindle
+  Start / Stop (`M3 S…` / `M5`), Home, Unlock, Probe Z (asks first), Stop; MDI with history (↑ ↓).
+- One log on both tabs: own commands and every manager reply (rejections included), plus
+  `/rosout` of `cnc_manager`, `grbl_device` and `fake_grbl`.
+- Position: machine coordinates (MCS) from `/cnc/status`. The ⊕ buttons set the G54 zero
+  (`G10 L20 P1 X0` etc.).
+- Visualisation: either Machine (soft-limit envelope, tool, travelled path; Clear empties it)
+  or Program (the file in work coordinates). Mouse: drag, wheel, double-click fits.
+
+**Design only, not wired yet:** the G54 values (`—`) and the WCS selection need the work
+offset in `/cnc/status`. The handwheel switch shows "on" and cannot be changed: switching the
+handwheel off needs a change in `cnc_manager` (today it can jog and stop during a program).
+The handwheel's connection status (`/cnc/handwheel`) is live.
 
 Buttons follow the manager's command matrix (`cnc_manager/core/state_machine.py`); STOP is
 never disabled. The manager stays the authority and its answer is always shown.
 
-Not built: work coordinates, feed/rapid/spindle overrides, RESET, ETA, planner/RX buffer.
-They need data or commands that `/cnc/*` does not offer.
+Not built: continuous jog, feed/rapid/spindle overrides, jog feed selection, spindle reverse,
+RESET, ETA. They need data or commands that `/cnc/*` does not offer, or were not wanted.
 
 ## Files
 
@@ -94,6 +98,6 @@ They need data or commands that `/cnc/*` does not offer.
 | `cnc_gui/main.py` | entry point, ROS thread, shutdown, Ctrl+C |
 | `cnc_gui/ros_bridge.py` | ROS node and the Qt signals to the GUI thread |
 | `cnc_gui/window.py` | main window |
-| `cnc_gui/editor.py`, `console.py`, `toolpath_view.py` | widgets |
+| `cnc_gui/editor.py`, `console.py`, `toolpath_view.py`, `pill_switch.py` | widgets |
 | `cnc_gui/enable.py`, `gcode_parser.py`, `latency_log.py` | plain Python, tested with pytest |
 | `cnc_gui/style.qss` | dark theme |
