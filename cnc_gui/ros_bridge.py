@@ -13,6 +13,7 @@ import json
 import time
 
 from cnc_interfaces.srv import StringCommand
+from cnc_manager.core.trace import Trace
 from geometry_msgs.msg import Vector3
 from PySide2.QtCore import QObject, Signal
 from rcl_interfaces.msg import Log
@@ -61,6 +62,9 @@ class GuiNode(Node):
         self.bridge = bridge
         path = self.declare_parameter('latency_log', '').value
         self.latency = LatencyLog(path) if path else None
+        trace = self.declare_parameter('trace', False).value
+        trace_dir = self.declare_parameter('trace_dir', '.').value
+        self.trace = Trace(trace_dir, 'gui') if trace else None
         self.call_id = 0
 
         self.cmd_clients = {name: self.create_client(srv_type, srv_name)
@@ -88,6 +92,8 @@ class GuiNode(Node):
         if self.latency:
             label = command if data is None else f'{command} {data}'
             self.latency.sent(call_id, label, srv_name, time.monotonic_ns())
+        if self.trace:
+            self.trace.add('T0', call_id, command, data or '')
         future = client.call_async(request)
         future.add_done_callback(lambda done: self.on_reply(done, call_id, command))
         return call_id
@@ -98,7 +104,10 @@ class GuiNode(Node):
         if self.latency:
             self.latency.sent(self.call_id, label, '/cnc/jog_step', time.monotonic_ns(),
                               reply=False)
-        self.jog_pub.publish(Vector3(x=x, y=y, z=z))
+        step = Vector3(x=x, y=y, z=z)
+        if self.trace:
+            self.trace.add('T0', self.call_id, 'jog_step', label)
+        self.jog_pub.publish(step)
 
     def fetch_parameters(self):
         """Ask the manager for its parameters; return False if the service is not there yet."""
@@ -114,13 +123,17 @@ class GuiNode(Node):
             self.latency.gui(call_id, time.monotonic_ns())
 
     def close(self):
-        """Write the rest of the latency log."""
+        """Write the trace and the rest of the latency log."""
+        if self.trace:
+            self.trace.write()
         if self.latency:
             self.latency.close()
 
     # ---------------------------------------------------------------- callbacks (ROS thread)
 
     def on_reply(self, future, call_id, command):
+        if self.trace:
+            self.trace.add('T7', call_id, command)
         t = time.monotonic_ns()
         response = future.result()
         if self.latency:
@@ -128,6 +141,8 @@ class GuiNode(Node):
         self.bridge.reply.emit(call_id, command, response.success, response.message)
 
     def on_status(self, msg):
+        if self.trace:
+            self.trace.add('status_rx', text=msg.data)
         t = time.monotonic_ns()
         status = json.loads(msg.data)
         if self.latency:
@@ -135,6 +150,8 @@ class GuiNode(Node):
         self.bridge.status.emit(status)
 
     def on_joints(self, msg):
+        if self.trace:
+            self.trace.add('joint_rx', text=','.join(f'{v:.6f}' for v in msg.position))
         joints = dict(zip(msg.name, msg.position))
         if all(axis in joints for axis in 'xyz'):
             self.bridge.position.emit(joints['x'], joints['y'], joints['z'])
