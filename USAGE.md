@@ -110,7 +110,7 @@ the probe fails and the machine goes to `ALARM`.
 - **⊕** sets the origin of that axis to the current position.
 - Origins are stored in the controller for good and overwrite the old value, without undo.
 - The origin includes `G92` and tool length offsets, if a program uses them.
-- **Probe Z** sets Z of the selected system. The zero buttons of the web page always set G54.
+- **Probe Z** sets Z of the selected system.
 
 ## 7. Auto tab
 
