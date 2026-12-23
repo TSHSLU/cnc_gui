@@ -19,6 +19,7 @@ from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.signals import SignalHandlerOptions
 from rclpy.utilities import remove_ros_args
 
+from .measure import Measure
 from .ros_bridge import Bridge, GuiNode
 from .window import MainWindow
 
@@ -39,6 +40,10 @@ def main():
 
     window = MainWindow(node, bridge)
     window.show()
+    test = node.declare_parameter('measure', '').value     # L1, L2 or L3 (branch benchmark)
+    count = node.declare_parameter('measure_count', 0).value
+    start_x = node.declare_parameter('measure_start_x', 50.0).value
+    measure = Measure(window, bridge, test, count, start_x) if test else None  # noqa: F841
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: window.close_now())
     app.exec_()
