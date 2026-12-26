@@ -761,7 +761,8 @@ class MainWindow(QMainWindow):
             text, tone = '● not connected', 'warn'
         self.handwheel_state.setText(text)
         set_tone(self.handwheel_state, tone)
-        self.handwheel_switch.setEnabled(alive)
+        # While another node leads the machine, the GUI offers only Hold and Stop.
+        self.handwheel_switch.setEnabled(alive and self.status.get('state') != 'TRACKING')
 
     # ================================================================ window events
 

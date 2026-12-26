@@ -45,7 +45,7 @@ or in **MDI** (Jog / MDI).
 | `● No manager` | No `/cnc/status` for 2 s: the stack is not running |
 | `No realtime …` (red, only if needed) | Pause and stop cannot be sent: use the hardware emergency stop |
 | `■ STOP` | Software stop, never disabled |
-| Status bar: state | `IDLE` green, `ALARM` red, `HOLD` amber, `DISCONNECTED` grey, `HOMING` `JOG` `MDI` `MOVING` `RUNNING` `PROBING` blue |
+| Status bar: state | `IDLE` green, `ALARM` red, `HOLD` amber, `DISCONNECTED` grey, `HOMING` `JOG` `MDI` `MOVING` `RUNNING` `PROBING` `TRACKING` blue |
 | Status bar: `Homed` / `Not homed` | Whether the machine has been referenced since the manager started |
 
 Buttons are greyed out when the manager would refuse them in the current state (same rules as
@@ -90,11 +90,16 @@ including refusals with their reason, appears in the log.
 | Button | Allowed in | Notes |
 |---|---|---|
 | Run (Auto) | `IDLE`, homed, file saved | Sends the saved file path to `/cnc/start_program` |
-| Hold / Resume (Auto) | `MOVING`, `RUNNING` / `HOLD` | Feed hold; the label changes with the state |
+| Hold / Resume (Auto) | `MOVING`, `RUNNING`, `TRACKING` / `HOLD` | Feed hold; the label changes with the state |
 | Stop (everywhere) | always enabled | Stopping during `HOMING` or `PROBING` ends in `ALARM` (position unknown) |
 | Home | `ALARM`, `IDLE` | Referencing run |
 | Unlock | `ALARM` | Clears the alarm without homing |
 | Probe Z (Jog / MDI) | `IDLE`, homed | Asks first. Moves down up to `probe_max_mm` until the plate touches, then sets work Z0 with the plate thickness `probe_plate_mm` |
+
+**`TRACKING`** means that another ROS node leads the machine with target positions
+(`/cnc/tracking`). Only Hold and Stop work then; everything else is greyed out until the mode ends.
+Hold stops the motion, and Resume goes on **to the newest target**, which may have moved meanwhile.
+Stop ends the mode. Releasing the handwheel ring also counts as a stop.
 
 **Before Probe Z:** probe plate under the tool, clip attached to the tool. Without contact
 the probe fails and the machine goes to `ALARM`.
